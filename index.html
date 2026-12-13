@@ -358,8 +358,8 @@
     <p>Rejs tilbage i tiden og lås alle 10 låger op én efter én for at redde julen!</p>
     <div class="top-bar">
       <div class="progress-badge" id="progressText">Fremskridt: 0 / 10 låger klaret</div>
-      <button class="btn-small" onclick="openIntroModal()">📜 Læs historien igen</button>
-      <button class="btn-small" onclick="resetProgress()">🔄 Nulstil spil</button>
+      <button type="button" class="btn-small" onclick="openIntroModal()">📜 Læs historien igen</button>
+      <button type="button" class="btn-small" onclick="resetProgress()">🔄 Nulstil spil</button>
     </div>
   </header>
 
@@ -367,23 +367,21 @@
   <main class="grid" id="doorsGrid"></main>
 
   <!-- POP-UP 1: Velkomst- og historie-boks -->
-  <div class="modal-backdrop active" id="introModal">
+  <div class="modal-backdrop active" id="introModal" onclick="if(event.target === this) closeIntroModal()">
     <div class="modal">
       <div class="modal-badge">✨ Tidsrejsen begynder ✨</div>
       <h2>Julen er i fare!</h2>
-      <div class="modal-body">
-        Hjælp! Julen er blevet væk. Hjælp med at genopdage den ved at rejse tilbage i tiden og finde ud af, hvor julen kommer fra.
+      <div class="modal-body">Hjælp! Julen er blevet væk. Hjælp med at genopdage den ved at rejse tilbage i tiden og finde ud af, hvor julen kommer fra.
 
-        Ved at løse opgaverne, som gemmer sig bag de ti låger, kan du sikre julen for både dig og alle verdens børn.
-      </div>
+Ved at løse opgaverne, som gemmer sig bag de ti låger, kan du sikre julen for både dig og alle verdens børn.</div>
       <div style="text-align: right;">
-        <button class="btn-primary" onclick="closeIntroModal()">Start rejsen (Åbn låge 1) 🎅</button>
+        <button type="button" class="btn-primary" onclick="closeIntroModal()">Start rejsen (Åbn låge 1) 🎅</button>
       </div>
     </div>
   </div>
 
   <!-- POP-UP 2: Opgave-boks til de enkelte låger -->
-  <div class="modal-backdrop" id="taskModal">
+  <div class="modal-backdrop" id="taskModal" onclick="if(event.target === this) closeTaskModal()">
     <div class="modal">
       <div class="modal-badge" id="taskBadge">Låge 1</div>
       <h2 id="taskTitle">Titel på opgave</h2>
@@ -393,30 +391,28 @@
 
       <div class="answer-group" id="answerForm">
         <input type="text" id="answerInput" placeholder="Skriv kodeordet eller svaret her..." autocomplete="off" />
-        <button class="btn-primary" onclick="checkAnswer()">Lås op 🔑</button>
+        <button type="button" class="btn-primary" onclick="checkAnswer()">Lås op 🔑</button>
       </div>
 
       <div class="feedback" id="feedbackText"></div>
 
       <div class="modal-footer">
-        <button class="btn-secondary" id="hintBtn" onclick="toggleHint()">💡 Vis et hint</button>
-        <button class="btn-secondary" onclick="closeTaskModal()">Luk vindue</button>
+        <button type="button" class="btn-secondary" id="hintBtn" onclick="toggleHint()">💡 Vis et hint</button>
+        <button type="button" class="btn-secondary" onclick="closeTaskModal()">Luk vindue</button>
       </div>
     </div>
   </div>
 
   <!-- POP-UP 3: Sejrs-boks når alle 10 låger er løst -->
-  <div class="modal-backdrop" id="winModal">
+  <div class="modal-backdrop" id="winModal" onclick="if(event.target === this) closeWinModal()">
     <div class="modal">
       <div class="modal-badge">🎉 Mission fuldført! 🎉</div>
       <h2>Du har reddet julen!</h2>
-      <div class="modal-body">
-        Fantastisk arbejde! Du har rejst gennem tiden, løst alle 10 gåder og genopdaget julens historie.
+      <div class="modal-body">Fantastisk arbejde! Du har rejst gennem tiden, løst alle 10 gåder og genopdaget julens historie.
 
-        Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨
-      </div>
+Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨</div>
       <div style="text-align: right;">
-        <button class="btn-primary" onclick="closeWinModal()">Afslut</button>
+        <button type="button" class="btn-primary" onclick="closeWinModal()">Afslut</button>
       </div>
     </div>
   </div>
@@ -424,39 +420,78 @@
   <script>
     // =========================================================================
     // REDIGER DINE 10 LÅGER HERUNDER
-    // Du kan løbende udskifte 'titel', 'opgave', 'hint' og 'svar'.
-    // BEMÆRK: Svarene tjekkes uden forskel på store og små bogstaver.
+    // VIGTIGT: Hver linje med tekst SKAL starte og slutte med " og have et , bagefter!
     // =========================================================================
     const laager = [
       {
         nr: 1,
         titel: "Låge 1: Bronzealder",
-        opgave: "Skriv koden til låge 1.\n\n
+        opgave: "Skriv koden til låge 1.",
+        hint: "",
         svar: "solhverv"
       },
       {
         nr: 2,
         titel: "Låge 2: Vikingetiden",
-        opgave: "Skriv koden til låge 2.\n\n,
+        opgave: "Skriv koden til låge 2.",
+        hint: "",
         svar: "843591"
       },
       {
         nr: 3,
         titel: "Låge 3: De Nordiske guder",
-        opgave: "Skriv koden til låge 3.\n\n,
+        opgave: "Skriv koden til låge 3.",
+        hint: "",
         svar: "Jolnir"
       },
       {
         nr: 4,
         titel: "Låge 4: Middelalder",
-        opgave: "Skriv koden til låge 4.\n\n(Test-svar: 4)",
+        opgave: "Skriv koden til låge 4.",
+        hint: "",
         svar: "4316"
       },
       {
         nr: 5,
         titel: "Låge 5: Sankt Nikolaus",
-        opgave: "Skriv koden til låge 5.\n\n,
+        opgave: "Skriv koden til låge 5.",
+        hint: "",
         svar: "Santa"
+      },
+      {
+        nr: 6,
+        titel: "Låge 6: Opgave på vej...",
+        opgave: "Skriv koden til låge 6.",
+        hint: "",
+        svar: "6"
+      },
+      {
+        nr: 7,
+        titel: "Låge 7: Opgave på vej...",
+        opgave: "Skriv koden til låge 7.",
+        hint: "",
+        svar: "7"
+      },
+      {
+        nr: 8,
+        titel: "Låge 8: Opgave på vej...",
+        opgave: "Skriv koden til låge 8.",
+        hint: "",
+        svar: "8"
+      },
+      {
+        nr: 9,
+        titel: "Låge 9: Opgave på vej...",
+        opgave: "Skriv koden til låge 9.",
+        hint: "",
+        svar: "9"
+      },
+      {
+        nr: 10,
+        titel: "Låge 10: Opgave på vej...",
+        opgave: "Skriv koden til låge 10.",
+        hint: "",
+        svar: "10"
       }
     ];
 
@@ -509,11 +544,15 @@
     }
 
     function openIntroModal() {
-      document.getElementById("introModal").classList.add("active");
+      const modal = document.getElementById("introModal");
+      modal.style.display = "flex";
+      modal.classList.add("active");
     }
 
     function closeIntroModal() {
-      document.getElementById("introModal").classList.remove("active");
+      const modal = document.getElementById("introModal");
+      modal.classList.remove("active");
+      modal.style.display = "none";
     }
 
     function openTaskModal(nr) {
@@ -595,10 +634,17 @@
       }
     }
 
-    // Tillad Enter-tast i svarfeltet
     document.getElementById("answerInput").addEventListener("keypress", function (e) {
       if (e.key === "Enter") {
         checkAnswer();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        closeIntroModal();
+        closeTaskModal();
+        closeWinModal();
       }
     });
 
@@ -611,7 +657,6 @@
       }
     }
 
-    // Generer blide snefnug i baggrunden
     function createSnowflakes() {
       const container = document.getElementById("snowflakes");
       const flakeChars = ["❄", "❅", "❆", "•"];
@@ -627,7 +672,6 @@
       }
     }
 
-    // Start spillet
     createSnowflakes();
     renderDoors();
   </script>
