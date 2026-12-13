@@ -86,14 +86,14 @@
 
     .top-bar {
       display: flex;
-      gap: 1rem;
+      gap: 0.75rem;
       justify-content: center;
       align-items: center;
       flex-wrap: wrap;
       margin-top: 1rem;
     }
 
-    .progress-badge {
+    .progress-badge, .timer-badge {
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(244, 196, 78, 0.4);
       padding: 0.45rem 1rem;
@@ -101,6 +101,12 @@
       font-weight: 600;
       color: var(--gold-light);
       font-size: 0.95rem;
+    }
+
+    .timer-badge {
+      font-variant-numeric: tabular-nums;
+      background: rgba(139, 30, 36, 0.45);
+      border-color: var(--gold);
     }
 
     .btn-small {
@@ -263,6 +269,18 @@
       white-space: pre-line;
     }
 
+    .final-time-box {
+      background: #e8f8ef;
+      border: 2px solid #1f5e3b;
+      color: #16442b;
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 1.5rem;
+    }
+
     .hint-box {
       background: #fff3cd;
       border-left: 4px solid #e0a800;
@@ -357,6 +375,7 @@
     <h1>🎄 Jagten på den forsvundne jul 🎄</h1>
     <p>Rejs tilbage i tiden og lås alle 10 låger op én efter én for at redde julen!</p>
     <div class="top-bar">
+      <div class="timer-badge" id="timerText">⏱️ Tid: 00:00</div>
       <div class="progress-badge" id="progressText">Fremskridt: 0 / 10 låger klaret</div>
       <button type="button" class="btn-small" onclick="openIntroModal()">📜 Læs historien igen</button>
       <button type="button" class="btn-small" onclick="resetProgress()">🔄 Nulstil spil</button>
@@ -411,6 +430,7 @@ Ved at løse opgaverne, som gemmer sig bag de ti låger, kan du sikre julen for 
       <div class="modal-body">Fantastisk arbejde! Du har rejst gennem tiden, løst alle 10 gåder og genopdaget julens historie.
 
 Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨</div>
+      <div class="final-time-box" id="finalTimeDisplay">⏱️ Din samlede tid: 00:00</div>
       <div style="text-align: right;">
         <button type="button" class="btn-primary" onclick="closeWinModal()">Afslut</button>
       </div>
@@ -462,24 +482,26 @@ Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨</
         nr: 6,
         titel: "Låge 6: Renæssance",
         opgave: "Skriv koden til låge 6.",
+        hint: "",
         svar: "Kanel"
       },
       {
         nr: 7,
         titel: "Låge 7: 1800-tallet",
         opgave: "Skriv koden til låge 7.",
+        hint: "",
         svar: "Mandel"
       },
       {
         nr: 8,
-        titel: "Låge 8: 1.Verdenskrig",
+        titel: "Låge 8: 1. Verdenskrig",
         opgave: "Skriv koden til låge 8.",
         hint: "",
         svar: "Julefred"
       },
       {
         nr: 9,
-        titel: "Låge 9: 2.Verdenskrig",
+        titel: "Låge 9: 2. Verdenskrig",
         opgave: "Skriv koden til låge 9.",
         hint: "",
         svar: "Frihed"
@@ -494,11 +516,66 @@ Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨</
     ];
 
     // =========================================================================
-    // SYSTEMKODE (Behøver ikke ændres)
+    // SYSTEMKODE & TIMER (Behøver ikke ændres)
     // =========================================================================
     const STORAGE_KEY = "jule_escape_fremskridt_v1";
+    const TIMER_START_KEY = "jule_escape_start_v1";
+    const TIMER_END_KEY = "jule_escape_slut_v1";
+
     let unlockedUpTo = parseInt(localStorage.getItem(STORAGE_KEY)) || 1;
+    let startTime = parseInt(localStorage.getItem(TIMER_START_KEY)) || null;
+    let endTime = parseInt(localStorage.getItem(TIMER_END_KEY)) || null;
+    let timerInterval = null;
     let currentDoor = null;
+
+    function formatTime(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      const pad = (n) => String(n).padStart(2, "0");
+      if (hours > 0) {
+        return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+      }
+      return `${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    function updateTimerDisplay() {
+      const timerEl = document.getElementById("timerText");
+      if (!startTime) {
+        timerEl.textContent = "⏱️ Tid: 00:00";
+        return;
+      }
+      const now = endTime || Date.now();
+      timerEl.textContent = `⏱️ Tid: ${formatTime(now - startTime)}`;
+    }
+
+    function startTimer() {
+      if (!startTime) {
+        startTime = Date.now();
+        localStorage.setItem(TIMER_START_KEY, startTime);
+      }
+      if (!timerInterval && !endTime) {
+        timerInterval = setInterval(updateTimerDisplay, 500);
+      }
+      updateTimerDisplay();
+    }
+
+    function stopTimer() {
+      if (!endTime) {
+        endTime = Date.now();
+        localStorage.setItem(TIMER_END_KEY, endTime);
+      }
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      updateTimerDisplay();
+      const totalFormatted = formatTime(endTime - (startTime || endTime));
+      document.getElementById("finalTimeDisplay").textContent =
+        `⏱️ Din samlede tid: ${totalFormatted}`;
+    }
 
     function renderDoors() {
       const grid = document.getElementById("doorsGrid");
@@ -515,163 +592,4 @@ Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨</
             <div class="door-number">${laage.nr}</div>
             <div class="door-status">Klaret</div>
           `;
-          card.onclick = () => openTaskModal(laage.nr);
-        } else if (laage.nr === unlockedUpTo) {
-          card.classList.add("unlocked");
-          card.innerHTML = `
-            <div class="door-icon">🎁</div>
-            <div class="door-number">${laage.nr}</div>
-            <div class="door-status">Åbn låge</div>
-          `;
-          card.onclick = () => openTaskModal(laage.nr);
-        } else {
-          card.classList.add("locked");
-          card.innerHTML = `
-            <div class="door-icon">🔒</div>
-            <div class="door-number">${laage.nr}</div>
-            <div class="door-status">Låst</div>
-          `;
-        }
-
-        grid.appendChild(card);
-      });
-
-      const solvedCount = Math.min(unlockedUpTo - 1, laager.length);
-      document.getElementById("progressText").textContent =
-        `Fremskridt: ${solvedCount} / ${laager.length} låger klaret`;
-    }
-
-    function openIntroModal() {
-      const modal = document.getElementById("introModal");
-      modal.style.display = "flex";
-      modal.classList.add("active");
-    }
-
-    function closeIntroModal() {
-      const modal = document.getElementById("introModal");
-      modal.classList.remove("active");
-      modal.style.display = "none";
-    }
-
-    function openTaskModal(nr) {
-      currentDoor = laager.find((l) => l.nr === nr);
-      if (!currentDoor) return;
-
-      document.getElementById("taskBadge").textContent = `Låge ${currentDoor.nr} af ${laager.length}`;
-      document.getElementById("taskTitle").textContent = currentDoor.titel;
-      document.getElementById("taskText").textContent = currentDoor.opgave;
-
-      const hintBox = document.getElementById("hintBox");
-      hintBox.style.display = "none";
-      hintBox.textContent = "💡 Hint: " + (currentDoor.hint || "Intet hint til denne låge.");
-      document.getElementById("hintBtn").style.display = currentDoor.hint ? "inline-block" : "none";
-
-      const feedback = document.getElementById("feedbackText");
-      const input = document.getElementById("answerInput");
-      const answerForm = document.getElementById("answerForm");
-
-      if (nr < unlockedUpTo) {
-        feedback.textContent = "✅ Du har allerede klaret denne låge!";
-        feedback.className = "feedback success";
-        answerForm.style.display = "none";
-      } else {
-        feedback.textContent = "";
-        feedback.className = "feedback";
-        input.value = "";
-        answerForm.style.display = "flex";
-        setTimeout(() => input.focus(), 100);
-      }
-
-      document.getElementById("taskModal").classList.add("active");
-    }
-
-    function closeTaskModal() {
-      document.getElementById("taskModal").classList.remove("active");
-    }
-
-    function closeWinModal() {
-      document.getElementById("winModal").classList.remove("active");
-    }
-
-    function toggleHint() {
-      const hintBox = document.getElementById("hintBox");
-      hintBox.style.display = hintBox.style.display === "none" ? "block" : "none";
-    }
-
-    function checkAnswer() {
-      if (!currentDoor) return;
-      const userAnswer = document.getElementById("answerInput").value.trim().toLowerCase();
-      const correctAnswer = currentDoor.svar.trim().toLowerCase();
-      const feedback = document.getElementById("feedbackText");
-
-      if (!userAnswer) {
-        feedback.textContent = "Skriv et svar i feltet først.";
-        feedback.className = "feedback error";
-        return;
-      }
-
-      if (userAnswer === correctAnswer) {
-        feedback.textContent = "🎉 Rigtigt! Lågen er klaret!";
-        feedback.className = "feedback success";
-
-        if (currentDoor.nr === unlockedUpTo) {
-          unlockedUpTo++;
-          localStorage.setItem(STORAGE_KEY, unlockedUpTo);
-          renderDoors();
-        }
-
-        setTimeout(() => {
-          closeTaskModal();
-          if (unlockedUpTo > laager.length) {
-            document.getElementById("winModal").classList.add("active");
-          }
-        }, 900);
-      } else {
-        feedback.textContent = "❌ Det er desværre ikke rigtigt. Prøv igen!";
-        feedback.className = "feedback error";
-      }
-    }
-
-    document.getElementById("answerInput").addEventListener("keypress", function (e) {
-      if (e.key === "Enter") {
-        checkAnswer();
-      }
-    });
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        closeIntroModal();
-        closeTaskModal();
-        closeWinModal();
-      }
-    });
-
-    function resetProgress() {
-      if (confirm("Vil du nulstille spillet og starte forfra fra låge 1?")) {
-        unlockedUpTo = 1;
-        localStorage.removeItem(STORAGE_KEY);
-        renderDoors();
-        openIntroModal();
-      }
-    }
-
-    function createSnowflakes() {
-      const container = document.getElementById("snowflakes");
-      const flakeChars = ["❄", "❅", "❆", "•"];
-      for (let i = 0; i < 35; i++) {
-        const flake = document.createElement("div");
-        flake.className = "snowflake";
-        flake.textContent = flakeChars[Math.floor(Math.random() * flakeChars.length)];
-        flake.style.left = Math.random() * 100 + "vw";
-        flake.style.fontSize = (Math.random() * 12 + 10) + "px";
-        flake.style.animationDuration = (Math.random() * 8 + 7) + "s";
-        flake.style.animationDelay = (Math.random() * 10) + "s";
-        container.appendChild(flake);
-      }
-    }
-
-    createSnowflakes();
-    renderDoors();
-  </script>
-</body>
-</html>
+          card.onclick = () => openTaskModal(laage.
