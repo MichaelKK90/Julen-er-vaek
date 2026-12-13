@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jule-Escape Room: Jagten på den forsvundne jul</title>
+  <style>
+    :root {
+      --bg-dark: #0b1d26;
+      --bg-mid: #132f3d;
+      --card-locked: #1e3a4c;
+      --card-unlocked: #8b1e24;
+      --card-unlocked-hover: #a8242b;
+      --card-done: #1f5e3b;
+      --gold: #f4c44e;
+      --gold-light: #ffe396;
+      --text-light: #fdfbf7;
+      --text-muted: #b8c9d4;
+      --modal-bg: #fdfbf7;
+      --modal-text: #1c2833;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-mid), var(--bg-dark));
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Snefnug animation */
+    .snowflakes {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      color: rgba(255, 255, 255, 0.7);
+      user-select: none;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    header {
+      text-align: center;
+      max-width: 750px;
+      margin-bottom: 2rem;
+      z-index: 1;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      color: var(--gold);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .top-bar {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .progress-badge {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(244, 196, 78, 0.4);
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--gold-light);
+      font-size: 0.95rem;
+    }
+
+    .btn-small {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-light);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+
+    .btn-small:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Gitter til de 10 låger */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 920px;
+      z-index: 1;
+    }
+
+    .door {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 2px dashed rgba(244, 196, 78, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .door-number {
+      font-size: 2.8rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .door-status {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .door-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Låst tilstand */
+    .door.locked {
+      background: var(--card-locked);
+      border-color: rgba(255, 255, 255, 0.15);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      opacity: 0.78;
+    }
+
+    /* Aktiv / Klar til at løses */
+    .door.unlocked {
+      background: linear-gradient(145deg, var(--card-unlocked), #691419);
+      border: 2px solid var(--gold);
+      color: var(--text-light);
+      cursor: pointer;
+      animation: pulseGlow 2.5s infinite;
+    }
+
+    .door.unlocked:hover {
+      transform: translateY(-4px) scale(1.02);
+      background: linear-gradient(145deg, var(--card-unlocked-hover), #7d191f);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(244, 196, 78, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(244, 196, 78, 0.75); }
+    }
+
+    /* Løst tilstand */
+    .door.solved {
+      background: linear-gradient(145deg, var(--card-done), #16442b);
+      border: 2px solid #6fcf97;
+      color: #e8f8ef;
+      cursor: pointer;
+    }
+
+    .door.solved:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Pop-up (Modal) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 14, 20, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--modal-bg);
+      color: var(--modal-text);
+      border-radius: 20px;
+      border: 4px solid #8b1e24;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-width: 560px;
+      width: 100%;
+      padding: 2rem;
+      position: relative;
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-badge {
+      display: inline-block;
+      background: #8b1e24;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modal h2 {
+      color: #8b1e24;
+      font-size: 1.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-body {
+      font-size: 1.08rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+      white-space: pre-line;
+    }
+
+    .hint-box {
+      background: #fff3cd;
+      border-left: 4px solid #e0a800;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      margin-bottom: 1.25rem;
+      display: none;
+    }
+
+    .answer-group {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .answer-group input {
+      flex: 1;
+      min-width: 180px;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .answer-group input:focus {
+      border-color: #8b1e24;
+    }
+
+    .btn-primary {
+      background: #8b1e24;
+      color: #fff;
+      border: none;
+      padding: 0.75rem 1.4rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: #a8242b;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+      border: none;
+      padding: 0.65rem 1.1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.25rem;
+      gap: 0.5rem;
+    }
+
+    .feedback {
+      margin-top: 0.75rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      min-height: 1.4em;
+    }
+
+    .feedback.error {
+      color: #c0392b;
+    }
+
+    .feedback.success {
+      color: #1f5e3b;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Snefnug -->
+  <div class="snowflakes" id="snowflakes" aria-hidden="true"></div>
+
+  <header>
+    <h1>🎄 Jagten på den forsvundne jul 🎄</h1>
+    <p>Rejs tilbage i tiden og lås alle 10 låger op én efter én for at redde julen!</p>
+    <div class="top-bar">
+      <div class="progress-badge" id="progressText">Fremskridt: 0 / 10 låger klaret</div>
+      <button class="btn-small" onclick="openIntroModal()">📜 Læs historien igen</button>
+      <button class="btn-small" onclick="resetProgress()">🔄 Nulstil spil</button>
+    </div>
+  </header>
+
+  <!-- De 10 låger genereres automatisk her -->
+  <main class="grid" id="doorsGrid"></main>
+
+  <!-- POP-UP 1: Velkomst- og historie-boks -->
+  <div class="modal-backdrop active" id="introModal">
+    <div class="modal">
+      <div class="modal-badge">✨ Tidsrejsen begynder ✨</div>
+      <h2>Julen er i fare!</h2>
+      <div class="modal-body">
+        Hjælp! Julen er blevet væk. Hjælp med at genopdage den ved at rejse tilbage i tiden og finde ud af, hvor julen kommer fra.
+
+        Ved at løse opgaverne, som gemmer sig bag de ti låger, kan du sikre julen for både dig og alle verdens børn.
+      </div>
+      <div style="text-align: right;">
+        <button class="btn-primary" onclick="closeIntroModal()">Start rejsen (Åbn låge 1) 🎅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-UP 2: Opgave-boks til de enkelte låger -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <div class="modal-badge" id="taskBadge">Låge 1</div>
+      <h2 id="taskTitle">Titel på opgave</h2>
+      <div class="modal-body" id="taskText">Opgavetekst...</div>
+
+      <div class="hint-box" id="hintBox"></div>
+
+      <div class="answer-group" id="answerForm">
+        <input type="text" id="answerInput" placeholder="Skriv kodeordet eller svaret her..." autocomplete="off" />
+        <button class="btn-primary" onclick="checkAnswer()">Lås op 🔑</button>
+      </div>
+
+      <div class="feedback" id="feedbackText"></div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="hintBtn" onclick="toggleHint()">💡 Vis et hint</button>
+        <button class="btn-secondary" onclick="closeTaskModal()">Luk vindue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-UP 3: Sejrs-boks når alle 10 låger er løst -->
+  <div class="modal-backdrop" id="winModal">
+    <div class="modal">
+      <div class="modal-badge">🎉 Mission fuldført! 🎉</div>
+      <h2>Du har reddet julen!</h2>
+      <div class="modal-body">
+        Fantastisk arbejde! Du har rejst gennem tiden, løst alle 10 gåder og genopdaget julens historie.
+
+        Julen er nu sikret for både dig og alle verdens børn. Glædelig jul! 🎄✨
+      </div>
+      <div style="text-align: right;">
+        <button class="btn-primary" onclick="closeWinModal()">Afslut</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // REDIGER DINE 10 LÅGER HERUNDER
+    // Du kan løbende udskifte 'titel', 'opgave', 'hint' og 'svar'.
+    // BEMÆRK: Svarene tjekkes uden forskel på store og små bogstaver.
+    // =========================================================================
+    const laager = [
+      {
+        nr: 1,
+        titel: "Låge 1: Bronzealder",
+        opgave: "Skriv koden til låge 1.\n\n
+        svar: "solhverv"
+      },
+      {
+        nr: 2,
+        titel: "Låge 2: Vikingetiden",
+        opgave: "Skriv koden til låge 2.\n\n,
+        svar: "843591"
+      },
+      {
+        nr: 3,
+        titel: "Låge 3: De Nordiske guder",
+        opgave: "Skriv koden til låge 3.\n\n,
+        svar: "Jolnir"
+      },
+      {
+        nr: 4,
+        titel: "Låge 4: Middelalder",
+        opgave: "Skriv koden til låge 4.\n\n(Test-svar: 4)",
+        svar: "4316"
+      },
+      {
+        nr: 5,
+        titel: "Låge 5: Sankt Nikolaus",
+        opgave: "Skriv koden til låge 5.\n\n,
+        svar: "Santa"
+      }
+    ];
+
+    // =========================================================================
+    // SYSTEMKODE (Behøver ikke ændres)
+    // =========================================================================
+    const STORAGE_KEY = "jule_escape_fremskridt_v1";
+    let unlockedUpTo = parseInt(localStorage.getItem(STORAGE_KEY)) || 1;
+    let currentDoor = null;
+
+    function renderDoors() {
+      const grid = document.getElementById("doorsGrid");
+      grid.innerHTML = "";
+
+      laager.forEach((laage) => {
+        const card = document.createElement("div");
+        card.classList.add("door");
+
+        if (laage.nr < unlockedUpTo) {
+          card.classList.add("solved");
+          card.innerHTML = `
+            <div class="door-icon">✅</div>
+            <div class="door-number">${laage.nr}</div>
+            <div class="door-status">Klaret</div>
+          `;
+          card.onclick = () => openTaskModal(laage.nr);
+        } else if (laage.nr === unlockedUpTo) {
+          card.classList.add("unlocked");
+          card.innerHTML = `
+            <div class="door-icon">🎁</div>
+            <div class="door-number">${laage.nr}</div>
+            <div class="door-status">Åbn låge</div>
+          `;
+          card.onclick = () => openTaskModal(laage.nr);
+        } else {
+          card.classList.add("locked");
+          card.innerHTML = `
+            <div class="door-icon">🔒</div>
+            <div class="door-number">${laage.nr}</div>
+            <div class="door-status">Låst</div>
+          `;
+        }
+
+        grid.appendChild(card);
+      });
+
+      const solvedCount = Math.min(unlockedUpTo - 1, laager.length);
+      document.getElementById("progressText").textContent =
+        `Fremskridt: ${solvedCount} / ${laager.length} låger klaret`;
+    }
+
+    function openIntroModal() {
+      document.getElementById("introModal").classList.add("active");
+    }
+
+    function closeIntroModal() {
+      document.getElementById("introModal").classList.remove("active");
+    }
+
+    function openTaskModal(nr) {
+      currentDoor = laager.find((l) => l.nr === nr);
+      if (!currentDoor) return;
+
+      document.getElementById("taskBadge").textContent = `Låge ${currentDoor.nr} af ${laager.length}`;
+      document.getElementById("taskTitle").textContent = currentDoor.titel;
+      document.getElementById("taskText").textContent = currentDoor.opgave;
+
+      const hintBox = document.getElementById("hintBox");
+      hintBox.style.display = "none";
+      hintBox.textContent = "💡 Hint: " + (currentDoor.hint || "Intet hint til denne låge.");
+      document.getElementById("hintBtn").style.display = currentDoor.hint ? "inline-block" : "none";
+
+      const feedback = document.getElementById("feedbackText");
+      const input = document.getElementById("answerInput");
+      const answerForm = document.getElementById("answerForm");
+
+      if (nr < unlockedUpTo) {
+        feedback.textContent = "✅ Du har allerede klaret denne låge!";
+        feedback.className = "feedback success";
+        answerForm.style.display = "none";
+      } else {
+        feedback.textContent = "";
+        feedback.className = "feedback";
+        input.value = "";
+        answerForm.style.display = "flex";
+        setTimeout(() => input.focus(), 100);
+      }
+
+      document.getElementById("taskModal").classList.add("active");
+    }
+
+    function closeTaskModal() {
+      document.getElementById("taskModal").classList.remove("active");
+    }
+
+    function closeWinModal() {
+      document.getElementById("winModal").classList.remove("active");
+    }
+
+    function toggleHint() {
+      const hintBox = document.getElementById("hintBox");
+      hintBox.style.display = hintBox.style.display === "none" ? "block" : "none";
+    }
+
+    function checkAnswer() {
+      if (!currentDoor) return;
+      const userAnswer = document.getElementById("answerInput").value.trim().toLowerCase();
+      const correctAnswer = currentDoor.svar.trim().toLowerCase();
+      const feedback = document.getElementById("feedbackText");
+
+      if (!userAnswer) {
+        feedback.textContent = "Skriv et svar i feltet først.";
+        feedback.className = "feedback error";
+        return;
+      }
+
+      if (userAnswer === correctAnswer) {
+        feedback.textContent = "🎉 Rigtigt! Lågen er klaret!";
+        feedback.className = "feedback success";
+
+        if (currentDoor.nr === unlockedUpTo) {
+          unlockedUpTo++;
+          localStorage.setItem(STORAGE_KEY, unlockedUpTo);
+          renderDoors();
+        }
+
+        setTimeout(() => {
+          closeTaskModal();
+          if (unlockedUpTo > laager.length) {
+            document.getElementById("winModal").classList.add("active");
+          }
+        }, 900);
+      } else {
+        feedback.textContent = "❌ Det er desværre ikke rigtigt. Prøv igen!";
+        feedback.className = "feedback error";
+      }
+    }
+
+    // Tillad Enter-tast i svarfeltet
+    document.getElementById("answerInput").addEventListener("keypress", function (e) {
+      if (e.key === "Enter") {
+        checkAnswer();
+      }
+    });
+
+    function resetProgress() {
+      if (confirm("Vil du nulstille spillet og starte forfra fra låge 1?")) {
+        unlockedUpTo = 1;
+        localStorage.removeItem(STORAGE_KEY);
+        renderDoors();
+        openIntroModal();
+      }
+    }
+
+    // Generer blide snefnug i baggrunden
+    function createSnowflakes() {
+      const container = document.getElementById("snowflakes");
+      const flakeChars = ["❄", "❅", "❆", "•"];
+      for (let i = 0; i < 35; i++) {
+        const flake = document.createElement("div");
+        flake.className = "snowflake";
+        flake.textContent = flakeChars[Math.floor(Math.random() * flakeChars.length)];
+        flake.style.left = Math.random() * 100 + "vw";
+        flake.style.fontSize = (Math.random() * 12 + 10) + "px";
+        flake.style.animationDuration = (Math.random() * 8 + 7) + "s";
+        flake.style.animationDelay = (Math.random() * 10) + "s";
+        container.appendChild(flake);
+      }
+    }
+
+    // Start spillet
+    createSnowflakes();
+    renderDoors();
+  </script>
+</body>
+</html>
